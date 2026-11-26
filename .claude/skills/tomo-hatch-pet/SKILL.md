@@ -37,6 +37,10 @@ All visual generation goes through the generation layer, exactly one of:
 
 It defaults to `gpt-image-2.5-sunburst`, `high` quality at `3840x2160`; override `--model` / `--quality` / `--size` only when a job needs something else.
 
+Always pass `--background transparent`. Alpha-capable models return a true cutout, which beats chroma-key extraction — despill cannot fully clean thin hair, horns, and fine edges. A flat chroma background is only the fallback for models that cannot emit alpha: the prompts ask for transparency first and name the chroma key second, and the deterministic gates still run against that key.
+
+Image generation is scarce. Before generating a replacement for an image you believe is defective, ask the user to confirm the defect; never regenerate unprompted.
+
 **Agent built-in (explicit user choice only)** — some agents ship their own image tool. Use it only when the user explicitly chooses it, then follow that tool's documentation.
 
 `--no-augment` is mandatory: it suppresses the CLI's generic prompt schema, which this skill forbids. Do not call a third path. If the chosen path fails, stop and report; never silently fall back to the other.
@@ -44,7 +48,7 @@ It defaults to `gpt-image-2.5-sunburst`, `high` quality at `3840x2160`; override
 The endpoint decides what it returns. Accept:
 
 - a `url` instead of inline `b64_json`;
-- either a flat chroma-key background or an already-transparent RGBA background — `--background` / `--output-format` do not change it;
+- a native transparent RGBA background (preferred) or a flat chroma-key background (fallback) — the endpoint decides, even when `--background transparent` is passed;
 - body opacity around 250–253. Judge by mean alpha over body pixels, never by counting exact-255 pixels.
 
 Pass `no_proxy='*' NO_PROXY='*'` for local or domestic endpoints, or the result download fails after a successful API call.
@@ -85,7 +89,7 @@ Up to 10 visual jobs: 1 base plus 9 rows (`idle`, `running-right`, `running-left
 ### Look Rules
 
 - Compact whole-body silhouette readable at pet size; consistent face, proportions, palette, and materials across rows. `auto`, `pixel`, `plush`, `clay`, `sticker`, `flat-vector`, `3d-toy`, `painterly`, `delicate-realistic`, and `brand-inspired` styles are all acceptable.
-- Every generated pixel must be sprite or cleanly removable chroma key. Reject accidental 100%-transparent holes inside a filled body; the atlas validator will not catch those.
+- Every generated pixel must be sprite or cleanly removable background — native alpha first, chroma key as fallback. Reject accidental 100%-transparent holes inside a filled body; the atlas validator will not catch those.
 - Effects are allowed only when state-relevant, attached to the sprite, inside its slot, opaque, and non-key-colored. Reject detached marks, shadows, glows, motion trails, and symbol-like artifacts.
 - State and effects rules live in each generated row prompt; do not override or re-specify them.
 
@@ -144,7 +148,7 @@ CHROMA_KEY=<hex from pet_request.json>
 - inspect `running-right`, then mirror `running-left` only when identity, props, markings, lighting, and direction stay correct — otherwise generate it as a normal row;
 - then the remaining rows.
 
-Each job uses its prompt file and every listed input image with its role. CLI: `--no-augment`, `--out "$RUN_DIR/generated/<job-id>.png"`, the job's `generation_size` as `--size`, the endpoint's exact model name (the CLI does not validate it), and one `--image` per input. Layout guides under `references/layout-guides/` are invisible construction references — generated grids must not copy their boxes, borders, labels, or colors. If a row returns a transport-level `Bad Request`, retry that row once with its `retry_prompt_file` and the same images; if it fails again, stop and report.
+Each job uses its prompt file and every listed input image with its role. CLI: `--no-augment`, `--background transparent`, `--out "$RUN_DIR/generated/<job-id>.png"`, the job's `generation_size` as `--size`, the endpoint's exact model name (the CLI does not validate it), and one `--image` per input. Layout guides under `references/layout-guides/` are invisible construction references — generated grids must not copy their boxes, borders, labels, or colors. If a row returns a transport-level `Bad Request`, retry that row once with its `retry_prompt_file` and the same images; if it fails again, stop and report.
 
 4. Copy each selected output into its `decoded/` path; for `base`, also copy it to `references/canonical-base.png`. Then extract and inspect each row immediately, before marking it complete:
 
@@ -252,9 +256,9 @@ Generation size: <WIDTHxHEIGHT>
 Input images:
 - <absolute path> — <role>
 
-Use the generation layer only. Read the prompt and attach every listed input image. Pass the generation size as `--size` and the endpoint's exact model name. If a row returns Bad Request, retry once with the retry prompt and the same images.
+Use the generation layer only. Read the prompt and attach every listed input image. Pass the generation size as `--size`, `--background transparent`, and the endpoint's exact model name. If a row returns Bad Request, retry once with the retry prompt and the same images.
 
-Before returning, check: exact frame count, same identity as the canonical base, flat chroma background, separated unclipped poses, one consistent figure size, and no detached effects or guide marks. The prompt's state and effects rules are mandatory.
+Before returning, check: exact frame count, same identity as the canonical base, transparent or flat chroma background, separated unclipped poses, one consistent figure size, and no detached effects or guide marks. The prompt's state and effects rules are mandatory.
 
 Do not edit manifests, copy into decoded, mark jobs complete, mirror rows, run image-processing scripts, repair, package, or open unrelated files.
 Do not include Markdown image previews, base64, or extra attachments.
@@ -268,7 +272,7 @@ Prefer a smaller capable model for workers when the agent supports per-worker ch
 
 ## Repair
 
-Regenerate only the smallest failing row, write it to the same decoded path, and update that job's `source_path` / `completed_at`. A row gets at most two generations total (original plus one repair); if it still fails, stop and report the row id, evidence, and prompts. Never force a third generation or switch gates to make it pass.
+Regenerate only the smallest failing row, write it to the same decoded path, and update that job's `source_path` / `completed_at`.
 
 A repair reuses `generated/<job-id>.png`, so pass `--force` or point `--out` at a fresh path — otherwise the API call succeeds, the write fails, and the run burns a call.
 
@@ -288,7 +292,7 @@ A repair reuses `generated/<job-id>.png`, so pass `--force` or point `--out` at 
 - Despill report has `ok: true` and the packaged spritesheet passes `validate_atlas.py` with the run's chroma key.
 - Used cells are non-empty; unused cells are fully transparent.
 - Row/frame counts match `pet_request.json`.
-- `qa/review.json` has no errors, and no row exceeded two generations.
+- `qa/review.json` has no errors.
 - Contact sheet and per-row motion previews exist.
 - Non-pixel styles are accepted when readable at pet size and consistent across rows.
 - `pet.json` and `spritesheet.webp` sit together in `characters/<角色名>/`, with `displayName` as the real name and `id` an ASCII slug.

@@ -86,7 +86,7 @@ STATE_REQUIREMENTS = {
         "Show the jump through pose and vertical body position only: anticipation, lift, airborne peak, descent, settle.",
         "Do not draw ground shadows, contact shadows, drop shadows, oval shadows, landing marks, dust, smears, bounce pads, or motion marks under the pet.",
         "Do not introduce new props during the jump.",
-        "Keep the background outside the pet perfectly flat chroma key with no darker key-colored patches.",
+        "Keep the background outside the pet perfectly clean — fully transparent, or a perfectly flat chroma key if transparency is unavailable — with no darker patches.",
     ],
     "failed": [
         "Show failure through slumped pose, drooping ears/limbs, closed or sad eyes, and lower body position.",
@@ -132,7 +132,7 @@ NON_DERIVABLE_STATES = {
 PET_SAFE_STYLE = (
     "Pet-safe sprite: compact full-body mascot, readable in a 192x208 cell, "
     "clear silhouette, simple face, stable palette/materials, and crisp edges "
-    "for chroma-key extraction."
+    "for clean alpha or chroma-key extraction."
 )
 
 DELICATE_REALISTIC_STYLE = (
@@ -580,7 +580,7 @@ def base_pet_prompt(args: argparse.Namespace) -> str:
 Pet identity: {pet_notes}.
 Style: {style_contract}
 {brand_block}
-Place a single centered pose on a perfectly flat pure {chroma_name} {chroma_key} chroma-key background. Keep the full pet visible, compact, readable at 192x208, and easy to animate. Preserve approved reference identity cues. No scenery, text, borders, checkerboard transparency, shadows, glows, detached effects, or extra props. Keep {chroma_key} and close colors out of the pet, props, highlights, and effects."""
+Place a single centered pose on a fully transparent background (true PNG alpha, never a painted checkerboard). If the renderer cannot output transparency, fall back to a perfectly flat pure {chroma_name} {chroma_key} chroma-key background. Keep the full pet visible, compact, readable at 192x208, and easy to animate. Preserve approved reference identity cues. No scenery, text, borders, shadows, glows, detached effects, or extra props. When a chroma background is used, keep {chroma_key} and close colors out of the pet, props, highlights, and effects."""
 
 
 def row_stability_lock(
@@ -593,8 +593,12 @@ def row_stability_lock(
     # The generation endpoint reliably produces three defects that no amount of
     # state wording suppresses, so every row prompt names them explicitly.
     unused = columns * rows - frames
+    empty_space = (
+        f"untouched background-only space (transparent, or flat {chroma_name} {chroma_key} "
+        "if transparency is unavailable)"
+    )
     unused_line = (
-        f"\n- Leave the {unused} unused slot(s) flat {chroma_name} {chroma_key}; "
+        f"\n- Leave the {unused} unused slot(s) as {empty_space}; "
         "do not place a figure or effect there."
         if unused
         else ""
@@ -603,29 +607,33 @@ def row_stability_lock(
 - ABSOLUTE SIZE LOCK: all {frames} figures are the same drawing repeated at the same size — same head size, same torso length, same leg length, same overall height and width, same top-of-head height, same baseline. Only limbs, pose, and expression change between frames. Never draw one figure smaller, shorter, wider, or taller than its neighbours.
 - CROSS-ROW SCALE LOCK: the two grid rows are one continuous animation at the identical drawing scale. Never draw the bottom row larger or smaller than the top row; compare head size, shoulder width, and ground baseline against frame 1.
 - MOTION CONTINUITY LOCK: adjacent frames differ only slightly and read as one smooth loop;
-- Leave a wide, clearly visible band of untouched flat {chroma_name} {chroma_key} between neighbouring figures, both horizontally and vertically, and keep every figure clear of the outer edges. No hair, ear, horn, tail, sleeve, limb, or prop may touch, cross, or approach the next figure.
-- Keep every grid row fully separated by {chroma_name} {chroma_key}; never let a figure straddle two rows.{unused_line}
-- Draw nothing on the {chroma_name} background except the {frames} complete figures: no question marks, exclamation marks, punctuation, ellipses, hearts, stars, sparkles, dots, sweat drops, motion arcs, speed lines, glow, shadow, halo, dust, smoke, icons, symbols, or logo-like marks. Express everything through pose and expression only."""
+- Leave a wide, clearly visible band of {empty_space} between neighbouring figures, both horizontally and vertically, and keep every figure clear of the outer edges. No hair, ear, horn, tail, sleeve, limb, or prop may touch, cross, or approach the next figure.
+- Keep every grid row fully separated by background-only space; never let a figure straddle two rows.{unused_line}
+- Draw nothing on the background except the {frames} complete figures: no question marks, exclamation marks, punctuation, ellipses, hearts, stars, sparkles, dots, sweat drops, motion arcs, speed lines, glow, shadow, halo, dust, smoke, icons, symbols, or logo-like marks. Express everything through pose and expression only."""
 
 
 def row_reading_order(frames: int, columns: int, rows: int, chroma_name: str, chroma_key: str) -> str:
+    background = (
+        f"a fully transparent background (true PNG alpha, never a painted checkerboard); if "
+        f"transparency is unavailable, use a perfectly flat pure {chroma_name} {chroma_key} background"
+    )
     if rows == 1:
         return (
-            f"Output exactly {frames} full-body frames in one left-to-right row on flat pure "
-            f"{chroma_name} {chroma_key}. Treat the row as {frames} invisible equal-width slots: "
+            f"Output exactly {frames} full-body frames in one left-to-right row on "
+            f"{background}. Treat the row as {frames} invisible equal-width slots: "
             "one centered complete pose per slot, evenly spaced, with no overlap, clipping, "
             "unintended empty slots, labels, or borders."
         )
     unused = columns * rows - frames
     order = (
         f"Output exactly {frames} full-body frames in ONE image, arranged as {columns} columns x "
-        f"{rows} rows on flat pure {chroma_name} {chroma_key}. Reading order is row-major: the "
+        f"{rows} rows on {background}. Reading order is row-major: the "
         f"top row is frames 1-{columns} from left to right; the bottom row is frames "
         f"{columns + 1}-{frames} from left to right."
     )
     if unused:
         order += (
-            f" The remaining {unused} slot(s) stay empty flat {chroma_name} {chroma_key}."
+            f" The remaining {unused} slot(s) stay empty background."
         )
     order += (
         f" Treat the canvas as {columns} columns x {rows} rows of invisible equal-size slots: "
@@ -670,7 +678,7 @@ State requirements:
 
 {stability_lock}
 
-Clean extraction: crisp opaque edges, safe padding, no scenery, text, guide marks, checkerboard, shadows, glows, motion blur, speed lines, dust, detached effects, stray pixels, or chroma-key colors inside the pet.
+Clean extraction: crisp edges, safe padding, no scenery, text, guide marks, painted checkerboard, shadows, glows, motion blur, speed lines, dust, detached effects, or stray pixels; when a chroma background is used, keep chroma-key colors out of the pet.
 
 Output requirements: render this {frames}-frame {grid} grid at {generation_size[0]}x{generation_size[1]} — crisp linework, sharp facial details, fine individual hair strands, clean edges, no blur, no compression artifacts, no soft or muddy areas. Keep the same layout and identity."""
 
@@ -692,7 +700,11 @@ def retry_row_prompt(
         frames, chroma_name, chroma_key, columns, rows
     )
     grid = f"{columns}x{rows}" if rows > 1 else f"{frames}x1"
-    return f"""Create Codex pet row `{state}`: exactly {frames} full-body frames in a {grid} grid on flat pure {chroma_name} {chroma_key} at {generation_size[0]}x{generation_size[1]}.
+    background = (
+        f"a fully transparent background (true PNG alpha, never a painted checkerboard); if "
+        f"transparency is unavailable, use a perfectly flat pure {chroma_name} {chroma_key} background"
+    )
+    return f"""Create Codex pet row `{state}`: exactly {frames} full-body frames in a {grid} grid on {background} at {generation_size[0]}x{generation_size[1]}.
 
 Use the attached canonical base for identity and the layout guide only for spacing. Same pet in every frame: {pet_notes}. Preserve silhouette, face, palette, material, proportions, markings, and props.
 
@@ -707,7 +719,7 @@ State requirements:
 
 {row_reading_order(frames, columns, rows, chroma_name, chroma_key)}
 
-No text, boxes, guide marks, scenery, shadows, glows, motion blur, speed lines, dust, detached effects, stray pixels, or {chroma_key} colors in the pet."""
+No text, boxes, guide marks, scenery, shadows, glows, motion blur, speed lines, dust, detached effects, or stray pixels; when a chroma background is used, keep {chroma_key} colors out of the pet."""
 
 
 
