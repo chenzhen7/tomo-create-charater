@@ -130,18 +130,16 @@ NON_DERIVABLE_STATES = {
 }
 
 PET_SAFE_STYLE = (
-    "Pet-safe sprite: compact full-body mascot, readable in a 192x208 cell, "
-    "clear silhouette, simple face, stable palette/materials, and crisp edges "
-    "for clean alpha or chroma-key extraction."
+    "Pet-safe sprite: compact full-body mascot, readable at small desktop-pet "
+    "size, clear silhouette, simple face, stable palette/materials, and crisp "
+    "edges for clean alpha or chroma-key extraction."
 )
 
 DELICATE_REALISTIC_STYLE = (
-    "delicate refined linework with thin tapered strokes; chibi anime "
-    "proportions, about 2.5 to 3 heads tall, large head with a compact short "
-    "body; painterly thick-paint rendering with layered opaque brushwork, soft "
-    "shading, gentle rim light, and detailed hair strands; muted pastel palette; "
-    "no thick black outlines, no flat cel shading, no glossy 3D toy look. Clean "
-    "readable silhouette."
+    "delicate refined linework with thin tapered strokes; painterly thick-paint "
+    "rendering with layered opaque brushwork, soft shading, gentle rim light, "
+    "and detailed hair strands; muted pastel palette; no thick black outlines, "
+    "no flat cel shading, no glossy 3D toy look. Clean readable silhouette."
 )
 
 STYLE_PRESETS = {
@@ -549,7 +547,7 @@ def resolved_style_contract(style_preset: str, raw_style_notes: str) -> str:
         return f"{PET_SAFE_STYLE} Style `{style_preset}`: {preset_contract}"
     return (
         f"{PET_SAFE_STYLE} Style `{style_preset}`: {preset_contract} "
-        f"User style notes: {raw_style_notes}."
+        f"User style notes: {sentence(raw_style_notes)}"
     )
 
 
@@ -577,10 +575,10 @@ def base_pet_prompt(args: argparse.Namespace) -> str:
     chroma_name = args.chroma_key["name"]
     return f"""Create one clean full-body reference sprite for this Codex pet.
 
-Pet identity: {pet_notes}.
+Pet identity: {sentence(pet_notes)}
 Style: {style_contract}
 {brand_block}
-Place a single centered pose on a fully transparent background (true PNG alpha, never a painted checkerboard). If the renderer cannot output transparency, fall back to a perfectly flat pure {chroma_name} {chroma_key} chroma-key background. Keep the full pet visible, compact, readable at 192x208, and easy to animate. Preserve approved reference identity cues. No scenery, text, borders, shadows, glows, detached effects, or extra props. When a chroma background is used, keep {chroma_key} and close colors out of the pet, props, highlights, and effects."""
+Place a single centered pose on a fully transparent background (true PNG alpha, never a painted checkerboard). If the renderer cannot output transparency, fall back to a perfectly flat pure {chroma_name} {chroma_key} chroma-key background. Keep the full pet visible, compact, readable at small desktop-pet size, and easy to animate. Preserve approved reference identity cues. No scenery, text, borders, shadows, glows, detached effects, or extra props. When a chroma background is used, keep {chroma_key} and close colors out of the pet, props, highlights, and effects."""
 
 
 def row_stability_lock(
@@ -667,7 +665,7 @@ Use the attached canonical base for identity. Use the attached layout guide only
 
 {row_reading_order(frames, columns, rows, chroma_name, chroma_key)}
 
-Identity: same pet in every frame: {pet_notes}. Preserve silhouette, face, proportions, markings, palette, material, style, and props.
+Identity: same pet in every frame: {sentence(pet_notes)} Preserve silhouette, face, proportions, markings, palette, material, style, and props.
 Style: {style_contract}
 Animation continuity: keep apparent pet scale and baseline stable across all {frames} frames. Move the pose within the slot instead of redrawing the pet larger or smaller frame to frame.
 
@@ -706,7 +704,7 @@ def retry_row_prompt(
     )
     return f"""Create Codex pet row `{state}`: exactly {frames} full-body frames in a {grid} grid on {background} at {generation_size[0]}x{generation_size[1]}.
 
-Use the attached canonical base for identity and the layout guide only for spacing. Same pet in every frame: {pet_notes}. Preserve silhouette, face, palette, material, proportions, markings, and props.
+Use the attached canonical base for identity and the layout guide only for spacing. Same pet in every frame: {sentence(pet_notes)} Preserve silhouette, face, palette, material, proportions, markings, and props.
 
 Keep apparent pet scale and baseline stable across all frames.
 
