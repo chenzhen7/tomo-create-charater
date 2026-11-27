@@ -135,6 +135,18 @@ PET_SAFE_STYLE = (
     "edges for clean alpha or chroma-key extraction."
 )
 
+# Desktop pets read best as a compact silhouette; the base prompt always locks
+# this ratio, and pet_notes may describe the character but never override it.
+PROPORTION_LOCK = (
+    "Body proportions — ABSOLUTE LOCK: one head is measured from the top of the "
+    "skull (excluding horns) to the chin; total height from the boot soles to "
+    "the top of the skull is 4 to 4.5 head heights, so one head is about 22 "
+    "percent of total height, tolerance plus or minus 1.5 percent.\n"
+    "- It is also NOT 5 heads tall, NOT 6 heads tall, and NOT an adult fashion "
+    "illustration: no long slender legs, no elongated torso, no tall narrow "
+    "silhouette, no mature model proportions."
+)
+
 DELICATE_REALISTIC_STYLE = (
     "delicate refined linework with thin tapered strokes; painterly thick-paint "
     "rendering with layered opaque brushwork, soft shading, gentle rim light, "
@@ -142,7 +154,17 @@ DELICATE_REALISTIC_STYLE = (
     "no flat cel shading, no glossy 3D toy look. Clean readable silhouette."
 )
 
+ANIME_INK_STYLE = (
+    "high-end anime illustration: thin crisp ink linework with tapered brush "
+    "strokes; painterly ink-wash and watercolor shading; high-contrast cel "
+    "shading with bold shadow shapes and crisp specular highlights; clean flat "
+    "color areas with subtle texture; detailed hair drawn with fine ink strand "
+    "lines; no soft 3D rendering, no airbrushed gradients, no glossy plastic "
+    "look. Clean readable silhouette."
+)
+
 STYLE_PRESETS = {
+    "anime-ink": ANIME_INK_STYLE,
     "delicate-realistic": DELICATE_REALISTIC_STYLE,
     "auto": (
         "Infer the most appropriate pet-safe style from the user request and "
@@ -576,6 +598,7 @@ def base_pet_prompt(args: argparse.Namespace) -> str:
     return f"""Create one clean full-body reference sprite for this Codex pet.
 
 Pet identity: {sentence(pet_notes)}
+{PROPORTION_LOCK}
 Style: {style_contract}
 {brand_block}
 Place a single centered pose on a fully transparent background (true PNG alpha, never a painted checkerboard). If the renderer cannot output transparency, fall back to a perfectly flat pure {chroma_name} {chroma_key} chroma-key background. Keep the full pet visible, compact, readable at small desktop-pet size, and easy to animate. Preserve approved reference identity cues. No scenery, text, borders, shadows, glows, detached effects, or extra props. When a chroma background is used, keep {chroma_key} and close colors out of the pet, props, highlights, and effects."""

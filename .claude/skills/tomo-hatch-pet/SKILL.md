@@ -88,7 +88,8 @@ Up to 10 visual jobs: 1 base plus 9 rows (`idle`, `running-right`, `running-left
 
 ### Look Rules
 
-- Compact whole-body silhouette readable at pet size; consistent face, proportions, palette, and materials across rows. `auto`, `pixel`, `plush`, `clay`, `sticker`, `flat-vector`, `3d-toy`, `painterly`, `delicate-realistic`, and `brand-inspired` styles are all acceptable.
+- Compact whole-body silhouette readable at pet size; consistent face, proportions, palette, and materials across rows. `auto`, `pixel`, `plush`, `clay`, `sticker`, `flat-vector`, `3d-toy`, `painterly`, `anime-ink`, `delicate-realistic`, and `brand-inspired` styles are all acceptable.
+- Body proportions are locked by the base prompt at 4 to 4.5 heads tall (one head ≈ 22% of total height, ±1.5%), with explicit negatives against 5–6 head / adult fashion silhouettes. `--pet-notes` describes the character but never overrides this ratio.
 - Every generated pixel must be sprite or cleanly removable background — native alpha first, chroma key as fallback. Reject accidental 100%-transparent holes inside a filled body; the atlas validator will not catch those.
 - Effects are allowed only when state-relevant, attached to the sprite, inside its slot, opaque, and non-key-colored. Reject detached marks, shadows, glows, motion trails, and symbol-like artifacts.
 - State and effects rules live in each generated row prompt; do not override or re-specify them.
