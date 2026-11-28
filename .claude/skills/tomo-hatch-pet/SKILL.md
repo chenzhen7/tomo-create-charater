@@ -94,14 +94,35 @@ Up to 10 visual jobs: 1 base plus 9 rows (`idle`, `running-right`, `running-left
 - Effects are allowed only when state-relevant, attached to the sprite, inside its slot, opaque, and non-key-colored. Reject detached marks, shadows, glows, motion trails, and symbol-like artifacts.
 - State and effects rules live in each generated row prompt; do not override or re-specify them.
 
+## Style Preset
+
+The style preset is a **first, blocking decision**: before preparing the run, ask the user which preset to use, present the options below (one line each), and wait for an explicit choice. Never fall back to `auto` quietly. The authoritative set and contract text live in `STYLE_PRESETS` in `scripts/prepare_pet_run.py`.
+
+| Preset | Use it for |
+|--------|------------|
+| `anime-ink` | High-end Japanese anime mobile-game illustration: refined lineart, painterly cel shading. |
+| `delicate-realistic` | Soft painterly rendering, thin tapered linework, muted pastel palette. |
+| `auto` | Let the model infer the best pet-safe style from the request and references. |
+| `pixel` | Chunky pixel-art-adjacent mascot, limited palette, stepped edges. |
+| `plush` | Rounded stitched plush-toy mascot. |
+| `clay` | Handmade clay / polymer-clay mascot. |
+| `sticker` | Bold clean sticker shapes, crisp outline, flat color. |
+| `flat-vector` | Flat geometric vector mascot, minimal shading. |
+| `3d-toy` | Smooth rounded 3D toy mascot, simple materials. |
+| `painterly` | Simplified brush-texture painterly mascot. |
+| `brand-inspired` | Mascot from approved brand color/theme cues (no logo or readable text copying). |
+
+Pass the chosen value as `--style-preset <preset>`. The base and every row inherit it, so this choice locks the whole run.
+
 ## Progress
 
 Keep a visible checklist, one active step at a time:
 
-1. Getting `<Pet>` ready.
-2. Imagining `<Pet>`'s main look.
-3. Picturing `<Pet>`'s poses.
-4. Hatching `<Pet>`.
+1. Choosing `<Pet>`'s style preset with the user.
+2. Getting `<Pet>` ready.
+3. Imagining `<Pet>`'s main look.
+4. Picturing `<Pet>`'s poses.
+5. Hatching `<Pet>`.
 
 Mark a step complete only when its file or decision exists. For a repair run, start from the failing step.
 
@@ -109,7 +130,7 @@ Mark a step complete only when its file or decision exists. For a repair run, st
 
 Aim for a complete run in about 30 minutes, but never weaken a gate to hit it.
 
-1. Prepare the run:
+1. Ask the user to pick a preset from **Style Preset** and wait for the answer, then prepare the run with that choice:
 
 ```bash
 SKILL_DIR="<skill>"
@@ -126,14 +147,14 @@ PY="<py>"
   --brand-name "<brand name>" \
   --brand-brief "<visual cue sentence>" \
   --brand-source "https://example.com/source" \
-  --style-preset auto \
+  --style-preset "<chosen preset>" \
   --style-notes "<optional>" \
   --cell-scale 3 \
   --generation-size 3840x2160 \
   --force
 ```
 
-All flags are optional except what expresses user constraints. The run folder defaults to `characters/<display-name>/hatch/<pet-id>-<timestamp>`; the whole `hatch/` tree is scratch and never enters the package.
+All flags are optional except what expresses user constraints; `--style-preset` must carry the preset the user picked in step 1. The run folder defaults to `characters/<display-name>/hatch/<pet-id>-<timestamp>`; the whole `hatch/` tree is scratch and never enters the package.
 
 2. Read `imagegen-jobs.json` for ready jobs — a job is ready when `status` is not complete and every id in `depends_on` is complete. Each entry carries `prompt_file`, `retry_prompt_file`, `input_images`, `output_path`, `generation_size`, and `derivation_policy`.
 
