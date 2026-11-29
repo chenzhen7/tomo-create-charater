@@ -100,7 +100,7 @@ The style preset is a **first, blocking decision**: before preparing the run, as
 
 | Preset | Use it for |
 |--------|------------|
-| `anime-ink` | High-end Japanese anime mobile-game illustration: refined lineart, painterly cel shading. |
+| `anime-ink` | Traditional anime cel shading: flat color fills, clean lineart, soft diffused glow, light airy atmosphere. |
 | `delicate-realistic` | Soft painterly rendering, thin tapered linework, muted pastel palette. |
 | `auto` | Let the model infer the best pet-safe style from the request and references. |
 | `pixel` | Chunky pixel-art-adjacent mascot, limited palette, stepped edges. |

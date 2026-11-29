@@ -155,19 +155,10 @@ DELICATE_REALISTIC_STYLE = (
 )
 
 ANIME_INK_STYLE = (
-    "High-end Japanese anime mobile game character illustration, premium "
-    "commercial character artwork, refined anime aesthetic, delicate and "
-    "precise lineart, thin colored outlines, hybrid cel shading and soft "
-    "painterly rendering, finely controlled gradients, intricate visual "
-    "details, stylized anime proportions, delicate facial features, "
-    "translucent porcelain skin, luminous jewel-like eyes, multilayered "
-    "iris highlights, finely rendered hair strands, silky anisotropic "
-    "hair highlights, sophisticated material rendering, crisp fabric "
-    "folds, realistic leather and metallic textures, subtle ambient "
-    "occlusion, soft diffuse lighting, sharp localized specular "
-    "highlights, refined cool-toned color palette, clean color "
-    "separation, polished edges, exceptional rendering precision, "
-    "professional game character design, high-resolution 2D illustration."
+    "anime style, anime coloring, clean lineart, traditional cel shading with "
+    "flat color fills, simple two-tone shading, softly diffused glow, gentle "
+    "ambient light, delicate highlights, pastel tones, clean color separation, "
+    "Japanese game character art, light and airy atmosphere."
 )
 
 STYLE_PRESETS = {
