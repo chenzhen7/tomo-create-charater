@@ -28,6 +28,8 @@ import {
 } from "./dialogue.js"
 
 const API_BASE = "https://api.fish.audio/v1"
+/** 创建音色模型走根路径 /model（不是 /v1/model），见 docs.fish.audio/api-reference/endpoint/model/create-model */
+const API_ROOT = "https://api.fish.audio"
 const MAX_RETRY = 2
 /** 官方 curl 示例用的模型；frontmatter 可加 `model: <模型名>` 覆盖（如账户无 free 版权限时换 s2-pro） */
 const DEFAULT_MODEL = "s2.1-pro-free"
@@ -90,7 +92,7 @@ async function cloneVoice(api, audioPath, title) {
     new Blob([buf]),
     path.basename(audioPath)
   )
-  const res = await api.post("/voices", form)
+  const res = await api.post(`${API_ROOT}/model`, form)
   checkHttp(res, "克隆音色")
   const id = res.data?._id ?? res.data?.id
   if (!id) throw new Error(`克隆音色返回中找不到 id：${JSON.stringify(res.data).slice(0, 300)}`)
